@@ -45,7 +45,6 @@ public class Equipamento {
     @Column(name = "numero_serie", nullable = false, length = 80)
     private String numeroSerie;
 
-    /** Nula até o equipamento ser efetivamente recebido pela empresa. */
     @Column(name = "data_entrada")
     private LocalDate dataEntrada;
 

@@ -38,7 +38,6 @@ public class Usuario {
     @Column(nullable = false, length = 120)
     private String email;
 
-    /** Hash BCrypt (60 caracteres), nunca a senha em texto puro. */
     @NotBlank
     @Size(max = 100)
     @Column(name = "senha_hash", nullable = false, length = 100)
@@ -67,10 +66,6 @@ public class Usuario {
         }
     }
 
-    /**
-     * Espelha o CHECK ck_usuario_vinculo do banco:
-     * CLIENTE exige cliente, TECNICO exige técnico e ADMIN não tem vínculo.
-     */
     @AssertTrue(message = "O vínculo do usuário não corresponde ao perfil")
     public boolean isVinculoValido() {
         if (perfil == null) {

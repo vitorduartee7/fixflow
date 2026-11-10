@@ -56,7 +56,6 @@ public class OrdemServico {
     @JoinColumn(name = "id_equipamento", nullable = false)
     private Equipamento equipamento;
 
-    /** Nulo até que um técnico aceite a ordem. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_tecnico")
     private Tecnico tecnico;
