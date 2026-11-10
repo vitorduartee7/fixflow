@@ -11,8 +11,8 @@
 	<groupId>com.fixflow</groupId>
 	<artifactId>fixflow</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>fixflow</name>
+	<description>FixFlow - Sistema de Gerenciamento de Ordens de Serviço (CLI)</description>
 	<url/>
 	<licenses>
 		<license/>
@@ -45,6 +45,10 @@
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-crypto</artifactId>
 		</dependency>
 
 		<dependency>
