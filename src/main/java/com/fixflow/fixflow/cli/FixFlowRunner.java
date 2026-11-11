@@ -1,9 +1,9 @@
 package com.fixflow.fixflow.cli;
 
+import com.fixflow.fixflow.exception.EntradaEncerradaException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -11,20 +11,16 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class FixFlowRunner implements CommandLineRunner {
 
-    private final JdbcTemplate jdbc;
+    private final Console console;
+    private final MenuRouter router;
 
     @Override
     public void run(String... args) {
-        Integer tabelas = jdbc.queryForObject("""
-                SELECT COUNT(*)
-                FROM information_schema.tables
-                WHERE table_schema = 'public'
-                  AND table_name <> 'flyway_schema_history'
-                """, Integer.class);
-
-        System.out.println("=================================");
-        System.out.println("            FIXFLOW              ");
-        System.out.println("=================================");
-        System.out.println("Banco conectado. Tabelas do sistema: " + tabelas);
+        console.banner();
+        try {
+            router.iniciar();
+        } catch (EntradaEncerradaException e) {
+            console.info("\nEntrada encerrada. Até logo!");
+        }
     }
 }

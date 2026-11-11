@@ -72,7 +72,7 @@ class RepositoriesIntegrationTest {
         Equipamento equipamento = novoEquipamento(cliente);
         Tecnico tecnico = novoTecnico();
         OrdemServico ordem = novaOrdem(cliente, equipamento);
-        
+
         assertThat(ordem.getStatus()).isEqualTo(StatusOrdem.ABERTA);
         assertThat(ordem.getDataAbertura()).isEqualTo(LocalDate.now());
         assertThat(ordem.getValorTotal()).isEqualByComparingTo(BigDecimal.ZERO);

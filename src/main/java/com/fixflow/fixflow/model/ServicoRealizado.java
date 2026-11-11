@@ -24,7 +24,6 @@ public class ServicoRealizado {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_servico")
-    @EqualsAndHashCode.Include
     private Integer id;
 
     @NotBlank

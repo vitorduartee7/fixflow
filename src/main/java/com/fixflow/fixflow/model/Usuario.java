@@ -6,10 +6,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
@@ -18,13 +15,13 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@Builder
 public class Usuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_usuario")
-    @EqualsAndHashCode.Include
     private Integer id;
 
     @NotBlank
@@ -69,7 +66,7 @@ public class Usuario {
     @AssertTrue(message = "O vínculo do usuário não corresponde ao perfil")
     public boolean isVinculoValido() {
         if (perfil == null) {
-            return true; // @NotNull já cobre
+            return true;
         }
         return switch (perfil) {
             case CLIENTE -> cliente != null && tecnico == null;

@@ -4,7 +4,7 @@ CREATE TABLE clientes (
     cpf_cnpj    VARCHAR(18)  NOT NULL,
     telefone    VARCHAR(20)  NOT NULL,
     email       VARCHAR(120),
-    endereco    VARCHAR(255),
+    endereco    VARCHAR(255) NOT NULL,
 
     CONSTRAINT pk_cliente          PRIMARY KEY (id_cliente),
     CONSTRAINT uq_cliente_cpf_cnpj UNIQUE (cpf_cnpj)

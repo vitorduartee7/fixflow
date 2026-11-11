@@ -17,13 +17,11 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @NoArgsConstructor
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class OrdemServico {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_ordem")
-    @EqualsAndHashCode.Include
     private Integer id;
 
     @Column(name = "data_abertura", nullable = false)
