@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-public record CadastroClienteDTO(
+public record CadastroClienteRequest(
         @NotBlank(message = "Nome é obrigatório.")
         @Size(max = 100, message = "Nome deve ter no máximo 100 caracteres.")
         String nome,
@@ -32,8 +32,8 @@ public record CadastroClienteDTO(
         String senha
 ) {
 
-    public CadastroClienteDTO normalizado() {
-        return new CadastroClienteDTO(
+    public CadastroClienteRequest normalizado() {
+        return new CadastroClienteRequest(
                 nome == null ? null : nome.trim(),
                 somenteDigitos(cpfCnpj),
                 somenteDigitos(telefone),

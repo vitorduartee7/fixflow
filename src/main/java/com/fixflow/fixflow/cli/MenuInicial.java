@@ -1,6 +1,6 @@
 package com.fixflow.fixflow.cli;
 
-import com.fixflow.fixflow.dto.CadastroClienteDTO;
+import com.fixflow.fixflow.dto.CadastroClienteRequest;
 import com.fixflow.fixflow.service.AuthService;
 import org.springframework.stereotype.Component;
 
@@ -42,7 +42,7 @@ public class MenuInicial extends MenuBase {
 
     private void cadastrar() {
         console.titulo("CADASTRO DE CLIENTE");
-        CadastroClienteDTO dto = new CadastroClienteDTO(
+        CadastroClienteRequest dto = new CadastroClienteRequest(
                 console.lerTextoOpcional("Nome: "),
                 console.lerTextoOpcional("CPF/CNPJ (somente números): "),
                 console.lerTextoOpcional("Telefone com DDD: "),

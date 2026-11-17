@@ -1,6 +1,6 @@
 package com.fixflow.fixflow.service;
 
-import com.fixflow.fixflow.dto.CadastroClienteDTO;
+import com.fixflow.fixflow.dto.CadastroClienteRequest;
 import com.fixflow.fixflow.dto.UsuarioLogado;
 import com.fixflow.fixflow.exception.RegraNegocioException;
 import com.fixflow.fixflow.model.Cliente;
@@ -8,15 +8,10 @@ import com.fixflow.fixflow.model.Perfil;
 import com.fixflow.fixflow.model.Usuario;
 import com.fixflow.fixflow.repository.ClienteRepository;
 import com.fixflow.fixflow.repository.UsuarioRepository;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Set;
-import java.util.TreeSet;
 
 @Service
 @RequiredArgsConstructor
@@ -28,12 +23,12 @@ public class AuthService {
     private final ClienteRepository clienteRepository;
     private final PasswordEncoder encoder;
     private final SessaoService sessao;
-    private final Validator validator;
+    private final ValidacaoService validator;
 
     @Transactional
-    public void cadastrarCliente(CadastroClienteDTO entrada) {
-        CadastroClienteDTO dto = entrada.normalizado();
-        validar(dto);
+    public void cadastrarCliente(CadastroClienteRequest entrada) {
+        CadastroClienteRequest dto = entrada.normalizado();
+        validator.validar(dto);
 
         if (usuarioRepository.existsByEmail(dto.email())) {
             throw new RegraNegocioException("Já existe um usuário com este e-mail.");
@@ -98,15 +93,5 @@ public class AuthService {
 
     public void logout() {
         sessao.encerrar();
-    }
-
-    private void validar(Object objeto) {
-        Set<String> mensagens = new TreeSet<>();
-        for (ConstraintViolation<Object> v : validator.validate(objeto)) {
-            mensagens.add(v.getMessage());
-        }
-        if (!mensagens.isEmpty()) {
-            throw new RegraNegocioException(String.join("\n", mensagens));
-        }
     }
 }

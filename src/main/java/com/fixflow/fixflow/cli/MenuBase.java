@@ -6,11 +6,12 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.BooleanSupplier;
 
 @Slf4j
 public abstract class MenuBase {
 
-    private record Item(String rotulo, Runnable acao) {
+    private record Item(String rotulo, Runnable acao, BooleanSupplier visivel) {
     }
 
     protected final Console console;
@@ -27,12 +28,21 @@ public abstract class MenuBase {
     protected abstract boolean aoEscolherZero();
 
     protected void adicionar(int codigo, String rotulo, Runnable acao) {
-        itens.put(codigo, new Item(rotulo, acao));
+        adicionar(codigo, rotulo, acao, () -> true);
     }
 
+    protected void adicionar(int codigo, String rotulo, Runnable acao, BooleanSupplier visivel) {
+        itens.put(codigo, new Item(rotulo, acao, visivel));
+    }
+
+    /** @return true para continuar, false para encerrar este menu. */
     public boolean exibir() {
         console.titulo(titulo());
-        itens.forEach((codigo, item) -> console.info(codigo + " - " + item.rotulo()));
+        itens.forEach((codigo, item) -> {
+            if (item.visivel().getAsBoolean()) {
+                console.info(codigo + " - " + item.rotulo());
+            }
+        });
         console.info("0 - " + rotuloZero());
 
         int opcao = console.lerInteiro("Escolha uma opção: ");
@@ -41,7 +51,7 @@ public abstract class MenuBase {
         }
 
         Item item = itens.get(opcao);
-        if (item == null) {
+        if (item == null || !item.visivel().getAsBoolean()) {
             console.erro("Opção inválida.");
             return true;
         }

@@ -1,6 +1,6 @@
 package com.fixflow.fixflow;
 
-import com.fixflow.fixflow.dto.CadastroClienteDTO;
+import com.fixflow.fixflow.dto.CadastroClienteRequest;
 import com.fixflow.fixflow.exception.RegraNegocioException;
 import com.fixflow.fixflow.model.Perfil;
 import com.fixflow.fixflow.model.Usuario;
@@ -33,8 +33,8 @@ class AuthServiceIntegrationTest {
         sessao.encerrar();
     }
 
-    private CadastroClienteDTO dtoValido() {
-        return new CadastroClienteDTO(
+    private CadastroClienteRequest dtoValido() {
+        return new CadastroClienteRequest(
                 "Maria Teste", "529.982.247-25", "(82) 99999-0000",
                 "  Maria.Auth@Exemplo.com ", "Rua A, Centro", "segredo123");
     }
@@ -83,14 +83,14 @@ class AuthServiceIntegrationTest {
     void rejeitaEmailEDocumentoDuplicados() {
         auth.cadastrarCliente(dtoValido());
 
-        CadastroClienteDTO mesmoEmail = new CadastroClienteDTO(
+        CadastroClienteRequest mesmoEmail = new CadastroClienteRequest(
                 "Outra", "11144477735", "82988880000",
                 "maria.auth@exemplo.com", "Rua B, Farol", "segredo123");
         assertThatThrownBy(() -> auth.cadastrarCliente(mesmoEmail))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("e-mail");
 
-        CadastroClienteDTO mesmoDocumento = new CadastroClienteDTO(
+        CadastroClienteRequest mesmoDocumento = new CadastroClienteRequest(
                 "Outra", "52998224725", "82988880000",
                 "outra.auth@exemplo.com", "Rua B, Farol", "segredo123");
         assertThatThrownBy(() -> auth.cadastrarCliente(mesmoDocumento))
@@ -100,7 +100,7 @@ class AuthServiceIntegrationTest {
 
     @Test
     void validaCamposDoCadastro() {
-        CadastroClienteDTO invalido = new CadastroClienteDTO(
+        CadastroClienteRequest invalido = new CadastroClienteRequest(
                 "", "123", "999", "sem-arroba", null, "123");
 
         assertThatThrownBy(() -> auth.cadastrarCliente(invalido))

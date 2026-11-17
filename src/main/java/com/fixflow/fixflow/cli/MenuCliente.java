@@ -7,9 +7,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class MenuCliente extends MenuLogado {
 
-    public MenuCliente(Console console, AuthService authService, SessaoService sessao) {
+    public MenuCliente(Console console, AuthService authService, SessaoService sessao,
+                       MenuEquipamentos menuEquipamentos) {
         super(console, authService, sessao);
-        // Fase 4: meus equipamentos. Fase 5: abrir ordem, minhas ordens e linha do tempo.
+        adicionar(1, "Meus equipamentos", menuEquipamentos::abrir);
+        // Fase 5: abrir ordem de serviço, minhas ordens e linha do tempo.
     }
 
     @Override

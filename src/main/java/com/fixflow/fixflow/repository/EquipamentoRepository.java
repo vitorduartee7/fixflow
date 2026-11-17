@@ -13,4 +13,8 @@ public interface EquipamentoRepository extends JpaRepository<Equipamento, Intege
     List<Equipamento> findByClienteIdOrderByIdAsc(Integer idCliente);
 
     Optional<Equipamento> findByIdAndClienteId(Integer id, Integer idCliente);
+
+    boolean existsByClienteId(Integer idCliente);
+
+    boolean existsByNumeroSerieAndIdNot(String numeroSerie, Integer id);
 }

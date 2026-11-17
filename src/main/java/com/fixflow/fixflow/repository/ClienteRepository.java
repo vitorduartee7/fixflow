@@ -10,4 +10,6 @@ public interface ClienteRepository extends JpaRepository<Cliente, Integer> {
     boolean existsByCpfCnpj(String cpfCnpj);
 
     Optional<Cliente> findByCpfCnpj(String cpfCnpj);
+
+    boolean existsByCpfCnpjAndIdNot(String cpfCnpj, Integer id);
 }
