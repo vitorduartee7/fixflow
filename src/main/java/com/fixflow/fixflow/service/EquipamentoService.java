@@ -33,22 +33,20 @@ public class EquipamentoService {
 
     @Transactional(readOnly = true)
     public List<EquipamentoResponse> listar() {
-        UsuarioLogado usuario = permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE);
-        List<Equipamento> lista = usuario.perfil() == Perfil.ADMIN
-                ? equipamentos.findAll(Sort.by("id"))
-                : equipamentos.findByClienteIdOrderByIdAsc(usuario.idCliente());
+        UsuarioLogado usuario = permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE, Perfil.TECNICO);
+        List<Equipamento> lista = switch (usuario.perfil()) {
+            case ADMIN -> equipamentos.findAll(Sort.by("id"));
+            case CLIENTE -> equipamentos.findByClienteIdOrderByIdAsc(usuario.idCliente());
+            case TECNICO -> equipamentos.findAtendidosPorTecnico(usuario.idTecnico());
+        };
         return lista.stream().map(this::paraDTO).toList();
     }
 
     @Transactional(readOnly = true)
     public EquipamentoResponse buscar(Integer id) {
-        return paraDTO(carregar(id));
+        return paraDTO(carregarParaLeitura(id));
     }
 
-    /**
-     * Cliente: o equipamento é sempre dele (idClienteInformado é ignorado).
-     * Admin: precisa informar o cliente dono.
-     */
     @Transactional
     public EquipamentoResponse cadastrar(EquipamentoRequest entrada, Integer idClienteInformado) {
         UsuarioLogado usuario = permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE);
@@ -87,7 +85,6 @@ public class EquipamentoService {
         return paraDTO(equipamento);
     }
 
-    /** Marca o recebimento do equipamento pela empresa (data nula = ainda não recebido). */
     @Transactional
     public EquipamentoResponse registrarEntrada(Integer id, LocalDate data) {
         permissao.exigirPerfil(Perfil.ADMIN);
@@ -112,12 +109,22 @@ public class EquipamentoService {
         equipamentos.delete(equipamento);
     }
 
-    /** Carrega respeitando o perfil: cliente só enxerga os próprios (os demais "não existem"). */
     private Equipamento carregar(Integer id) {
         UsuarioLogado usuario = permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE);
         Optional<Equipamento> encontrado = usuario.perfil() == Perfil.ADMIN
                 ? equipamentos.findById(id)
                 : equipamentos.findByIdAndClienteId(id, usuario.idCliente());
+        return encontrado.orElseThrow(() -> new RegraNegocioException("Equipamento não encontrado."));
+    }
+
+    private Equipamento carregarParaLeitura(Integer id) {
+        UsuarioLogado usuario = permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE, Perfil.TECNICO);
+        Optional<Equipamento> encontrado = switch (usuario.perfil()) {
+            case ADMIN -> equipamentos.findById(id);
+            case CLIENTE -> equipamentos.findByIdAndClienteId(id, usuario.idCliente());
+            case TECNICO -> equipamentos.findById(id)
+                    .filter(e -> ordens.existsByEquipamentoIdAndTecnicoId(id, usuario.idTecnico()));
+        };
         return encontrado.orElseThrow(() -> new RegraNegocioException("Equipamento não encontrado."));
     }
 

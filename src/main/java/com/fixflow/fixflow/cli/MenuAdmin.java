@@ -13,14 +13,14 @@ public class MenuAdmin extends MenuLogado {
 
     public MenuAdmin(Console console, AuthService authService, SessaoService sessao,
                      MenuClientes menuClientes, MenuTecnicos menuTecnicos,
-                     MenuEquipamentos menuEquipamentos, UsuarioService usuarioService) {
+                     MenuEquipamentos menuEquipamentos, MenuOrdens menuOrdens, UsuarioService usuarioService) {
         super(console, authService, sessao);
         this.usuarioService = usuarioService;
         adicionar(1, "Clientes", menuClientes::abrir);
         adicionar(2, "Técnicos", menuTecnicos::abrir);
         adicionar(3, "Equipamentos", menuEquipamentos::abrir);
         adicionar(4, "Cadastrar administrador", this::cadastrarAdministrador);
-        // Fase 5: todas as ordens de serviço.
+        adicionar(5, "Ordens de serviço", menuOrdens::abrir);
     }
 
     @Override

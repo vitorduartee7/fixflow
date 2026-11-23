@@ -27,15 +27,19 @@ public class MenuEquipamentos extends SubMenu {
         this.clienteService = clienteService;
         this.sessao = sessao;
         adicionar(1, "Listar equipamentos", this::listar);
-        adicionar(2, "Cadastrar equipamento", this::cadastrar);
-        adicionar(3, "Editar equipamento", this::editar);
-        adicionar(4, "Excluir equipamento", this::excluir);
+        adicionar(2, "Cadastrar equipamento", this::cadastrar, this::temAcesso);
+        adicionar(3, "Editar equipamento", this::editar, this::temAcesso);
+        adicionar(4, "Excluir equipamento", this::excluir, this::temAcesso);
         adicionar(5, "Registrar entrada do equipamento na empresa", this::registrarEntrada, this::isAdmin);
     }
 
     @Override
     protected String titulo() {
-        return isAdmin() ? "EQUIPAMENTOS" : "MEUS EQUIPAMENTOS";
+        return switch (sessao.getPerfil()) {
+            case ADMIN -> "EQUIPAMENTOS";
+            case CLIENTE -> "MEUS EQUIPAMENTOS";
+            case TECNICO -> "EQUIPAMENTOS DAS MINHAS ORDENS";
+        };
     }
 
     private boolean isAdmin() {
@@ -48,7 +52,7 @@ public class MenuEquipamentos extends SubMenu {
             console.info("Nenhum equipamento cadastrado.");
             return;
         }
-        boolean admin = isAdmin();
+        boolean admin = sessao.getPerfil() != Perfil.CLIENTE;
         String[] cabecalhos = admin
                 ? new String[]{"ID", "Tipo", "Marca", "Modelo", "Nº de série", "Entrada", "Cliente"}
                 : new String[]{"ID", "Tipo", "Marca", "Modelo", "Nº de série", "Entrada"};
@@ -116,5 +120,9 @@ public class MenuEquipamentos extends SubMenu {
         LocalDate data = console.dataOuHoje("Data de entrada (dd/MM/aaaa) [hoje]: ");
         service.registrarEntrada(id, data);
         console.sucesso("Entrada registrada.");
+    }
+
+    private boolean temAcesso() {
+        return sessao.getPerfil() != Perfil.TECNICO;
     }
 }

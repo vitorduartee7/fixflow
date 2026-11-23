@@ -7,9 +7,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class MenuTecnico extends MenuLogado {
 
-    public MenuTecnico(Console console, AuthService authService, SessaoService sessao) {
+    public MenuTecnico(Console console, AuthService authService, SessaoService sessao,
+                       MenuOrdens menuOrdens, MenuEquipamentos menuEquipamentos) {
         super(console, authService, sessao);
-        // Fase 5: ordens abertas, aceitar, minhas ordens, atualizar status, registrar serviços.
+        adicionar(1, "Ordens de serviço", menuOrdens::abrir);
+        adicionar(2, "Equipamentos das minhas ordens", menuEquipamentos::abrir);
     }
 
     @Override

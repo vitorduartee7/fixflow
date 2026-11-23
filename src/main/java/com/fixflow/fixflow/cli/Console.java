@@ -3,12 +3,15 @@ package com.fixflow.fixflow.cli;
 import com.fixflow.fixflow.exception.EntradaEncerradaException;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
 
 @Component
@@ -18,6 +21,8 @@ public class Console {
 
     private static final DateTimeFormatter FORMATO_DATA =
             DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    private static final DateTimeFormatter FORMATO_DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
     public String lerTexto(String rotulo) {
         while (true) {
@@ -44,6 +49,20 @@ public class Console {
         }
     }
 
+    public BigDecimal lerDecimal(String rotulo) {
+        while (true) {
+            String valor = lerLinha(rotulo).trim();
+            if (valor.contains(",")) {
+                valor = valor.replace(".", "").replace(",", ".");
+            }
+            try {
+                return new BigDecimal(valor);
+            } catch (NumberFormatException e) {
+                erro("Valor inválido. Exemplo: 150,00");
+            }
+        }
+    }
+
     public String lerSenha(String rotulo) {
         java.io.Console console = System.console();
         if (console == null) {
@@ -66,7 +85,6 @@ public class Console {
         return scanner.nextLine();
     }
 
-    /** Edição: Enter mantém o valor atual. */
     public String textoOuAtual(String rotulo, String atual) {
         String valor = lerLinha(rotulo + " [" + (atual == null ? "" : atual) + "]: ").trim();
         return valor.isEmpty() ? atual : valor;
@@ -124,8 +142,34 @@ public class Console {
         }
     }
 
+    public int escolher(String titulo, List<String> opcoes) {
+        info(titulo);
+        for (int i = 0; i < opcoes.size(); i++) {
+            info((i + 1) + " - " + opcoes.get(i));
+        }
+        info("0 - Cancelar");
+        while (true) {
+            int n = lerInteiro("Escolha: ");
+            if (n == 0) {
+                return -1;
+            }
+            if (n >= 1 && n <= opcoes.size()) {
+                return n - 1;
+            }
+            erro("Opção inválida.");
+        }
+    }
+
     public String formatarData(LocalDate data) {
         return data == null ? "" : data.format(FORMATO_DATA);
+    }
+
+    public String formatarMoeda(BigDecimal valor) {
+        return valor == null ? "" : String.format(PT_BR, "R$ %,.2f", valor);
+    }
+
+    public String formatarDataHora(LocalDateTime dataHora) {
+        return dataHora == null ? "" : dataHora.format(FORMATO_DATA_HORA);
     }
 
     public void tabela(String[] cabecalhos, List<String[]> linhas) {
