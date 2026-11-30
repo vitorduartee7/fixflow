@@ -1,7 +1,6 @@
 package com.fixflow.fixflow.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -61,17 +60,5 @@ public class Usuario {
         if (dataCadastro == null) {
             dataCadastro = LocalDateTime.now();
         }
-    }
-
-    @AssertTrue(message = "O vínculo do usuário não corresponde ao perfil")
-    public boolean isVinculoValido() {
-        if (perfil == null) {
-            return true;
-        }
-        return switch (perfil) {
-            case CLIENTE -> cliente != null && tecnico == null;
-            case TECNICO -> tecnico != null && cliente == null;
-            case ADMIN -> cliente == null && tecnico == null;
-        };
     }
 }

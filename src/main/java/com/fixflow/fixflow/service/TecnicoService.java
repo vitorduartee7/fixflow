@@ -22,89 +22,88 @@ import java.util.List;
 @RequiredArgsConstructor
 public class TecnicoService {
 
-    private final TecnicoRepository tecnicos;
-    private final UsuarioRepository usuarios;
-    private final OrdemServicoRepository ordens;
-    private final PermissaoService permissao;
+    private final TecnicoRepository tecnicoRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final OrdemServicoRepository ordemServicoRepository;
+    private final PermissaoService permissaoService;
     private final ValidacaoService validacao;
     private final PasswordEncoder encoder;
 
     @Transactional(readOnly = true)
     public List<TecnicoResponse> listar() {
-        permissao.exigirPerfil(Perfil.ADMIN);
-        return tecnicos.findAll(Sort.by("nome")).stream().map(this::paraDTO).toList();
+        permissaoService.exigirPerfil(Perfil.ADMIN);
+        return tecnicoRepository.findAll(Sort.by("nome")).stream().map(this::paraDTO).toList();
     }
 
     @Transactional(readOnly = true)
     public TecnicoResponse buscar(Integer id) {
-        permissao.exigirPerfil(Perfil.ADMIN);
+        permissaoService.exigirPerfil(Perfil.ADMIN);
         return paraDTO(carregar(id));
     }
 
-    /** Cria o Tecnico e o Usuario (perfil TECNICO) na mesma transação. */
     @Transactional
-    public TecnicoResponse cadastrar(TecnicoRequest entradaForm, AcessoRequest entradaAcesso) {
-        permissao.exigirPerfil(Perfil.ADMIN);
-        TecnicoRequest form = entradaForm.normalizado();
-        AcessoRequest acesso = entradaAcesso.normalizado();
-        validacao.validar(form);
+    public TecnicoResponse cadastrar(TecnicoRequest entrada, AcessoRequest acessoRequest) {
+        permissaoService.exigirPerfil(Perfil.ADMIN);
+        TecnicoRequest request = entrada.normalizado();
+        AcessoRequest acesso = acessoRequest.normalizado();
+        validacao.validar(request);
         validacao.validar(acesso);
 
-        if (tecnicos.existsByCpf(form.cpf())) {
+        if (tecnicoRepository.existsByCpf(request.cpf())) {
             throw new RegraNegocioException("Já existe um técnico com este CPF.");
         }
-        if (usuarios.existsByEmail(acesso.email())) {
+        if (usuarioRepository.existsByEmail(acesso.email())) {
             throw new RegraNegocioException("Já existe um usuário com este e-mail.");
         }
 
         Tecnico tecnico = new Tecnico();
-        aplicar(tecnico, form);
-        tecnicos.save(tecnico);
+        aplicar(tecnico, request);
+        tecnicoRepository.save(tecnico);
 
         Usuario usuario = new Usuario();
-        usuario.setNome(form.nome());
+        usuario.setNome(request.nome());
         usuario.setEmail(acesso.email());
         usuario.setSenhaHash(encoder.encode(acesso.senha()));
         usuario.setPerfil(Perfil.TECNICO);
         usuario.setTecnico(tecnico);
-        usuarios.save(usuario);
+        usuarioRepository.save(usuario);
 
         return paraDTO(tecnico);
     }
 
     @Transactional
     public TecnicoResponse atualizar(Integer id, TecnicoRequest entrada) {
-        permissao.exigirPerfil(Perfil.ADMIN);
+        permissaoService.exigirPerfil(Perfil.ADMIN);
         Tecnico tecnico = carregar(id);
-        TecnicoRequest form = entrada.normalizado();
-        validacao.validar(form);
+        TecnicoRequest request = entrada.normalizado();
+        validacao.validar(request);
 
-        if (tecnicos.existsByCpfAndIdNot(form.cpf(), id)) {
+        if (tecnicoRepository.existsByCpfAndIdNot(request.cpf(), id)) {
             throw new RegraNegocioException("Já existe outro técnico com este CPF.");
         }
 
-        aplicar(tecnico, form);
-        usuarios.findByTecnicoId(id).ifPresent(u -> u.setNome(form.nome()));
+        aplicar(tecnico, request);
+        usuarioRepository.findByTecnicoId(id).ifPresent(u -> u.setNome(request.nome()));
         return paraDTO(tecnico);
     }
 
     @Transactional
     public void excluir(Integer id) {
-        permissao.exigirPerfil(Perfil.ADMIN);
+        permissaoService.exigirPerfil(Perfil.ADMIN);
         Tecnico tecnico = carregar(id);
 
-        if (ordens.existsByTecnicoId(id)) {
+        if (ordemServicoRepository.existsByTecnicoId(id)) {
             throw new RegraNegocioException(
                     "Não é possível excluir: o técnico possui ordens de serviço vinculadas.");
         }
 
-        usuarios.findByTecnicoId(id).ifPresent(usuarios::delete);
-        usuarios.flush();
-        tecnicos.delete(tecnico);
+        usuarioRepository.findByTecnicoId(id).ifPresent(usuarioRepository::delete);
+        usuarioRepository.flush();
+        tecnicoRepository.delete(tecnico);
     }
 
     private Tecnico carregar(Integer id) {
-        return tecnicos.findById(id)
+        return tecnicoRepository.findById(id)
                 .orElseThrow(() -> new RegraNegocioException("Técnico não encontrado."));
     }
 
@@ -117,7 +116,7 @@ public class TecnicoService {
     }
 
     private TecnicoResponse paraDTO(Tecnico t) {
-        String email = usuarios.findByTecnicoId(t.getId()).map(Usuario::getEmail).orElse(null);
+        String email = usuarioRepository.findByTecnicoId(t.getId()).map(Usuario::getEmail).orElse(null);
         return new TecnicoResponse(t.getId(), t.getNome(), t.getCpf(), t.getTelefone(),
                 t.getEspecialidade(), t.getDataContratacao(), email);
     }

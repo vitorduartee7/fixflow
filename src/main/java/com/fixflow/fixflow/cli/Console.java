@@ -24,6 +24,16 @@ public class Console {
     private static final DateTimeFormatter FORMATO_DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
+    private static final int LARGURA_MAXIMA_COLUNA = 40;
+
+    private String lerLinha(String rotulo) {
+        System.out.print(rotulo);
+        if (!scanner.hasNextLine()) {
+            throw new EntradaEncerradaException();
+        }
+        return scanner.nextLine();
+    }
+
     public String lerTexto(String rotulo) {
         while (true) {
             String valor = lerLinha(rotulo).trim();
@@ -75,14 +85,6 @@ public class Console {
         String senha = new String(chars);
         Arrays.fill(chars, ' ');
         return senha;
-    }
-
-    private String lerLinha(String rotulo) {
-        System.out.print(rotulo);
-        if (!scanner.hasNextLine()) {
-            throw new EntradaEncerradaException();
-        }
-        return scanner.nextLine();
     }
 
     public String textoOuAtual(String rotulo, String atual) {
@@ -174,35 +176,37 @@ public class Console {
 
     public void tabela(String[] cabecalhos, List<String[]> linhas) {
         int[] larguras = new int[cabecalhos.length];
-        for (int i = 0; i < cabecalhos.length; i++) {
-            larguras[i] = cabecalhos[i].length();
-        }
-        for (String[] linha : linhas) {
-            for (int i = 0; i < linha.length; i++) {
-                larguras[i] = Math.max(larguras[i], valorTabela(linha[i]).length());
+        for (int coluna = 0; coluna < cabecalhos.length; coluna++) {
+            larguras[coluna] = cabecalhos[coluna].length();
+            for (String[] linha : linhas) {
+                larguras[coluna] = Math.max(larguras[coluna], valorTabela(linha[coluna]).length());
             }
         }
 
-        StringBuilder formato = new StringBuilder();
-        int total = 0;
-        for (int i = 0; i < larguras.length; i++) {
-            formato.append(i > 0 ? "  " : "").append("%-").append(larguras[i]).append("s");
-            total += larguras[i] + (i > 0 ? 2 : 0);
-        }
-
-        System.out.println(String.format(formato.toString(), (Object[]) cabecalhos));
-        System.out.println("-".repeat(total));
+        imprimirLinha(cabecalhos, larguras);
+        System.out.println("-".repeat(Arrays.stream(larguras).sum() + 2 * larguras.length));
         for (String[] linha : linhas) {
-            String[] valores = new String[linha.length];
-            for (int i = 0; i < linha.length; i++) {
-                valores[i] = valorTabela(linha[i]);
-            }
-            System.out.println(String.format(formato.toString(), (Object[]) valores));
+            imprimirLinha(linha, larguras);
         }
     }
 
+    private void imprimirLinha(String[] valores, int[] larguras) {
+        StringBuilder texto = new StringBuilder();
+        for (int coluna = 0; coluna < larguras.length; coluna++) {
+            String valor = valorTabela(valores[coluna]);
+            int espacos = larguras[coluna] - valor.length() + 2;
+            texto.append(valor).append(" ".repeat(espacos));
+        }
+        System.out.println(texto);
+    }
+
     private static String valorTabela(String valor) {
-        return valor == null || valor.isBlank() ? "-" : valor;
+        if (valor == null || valor.isBlank()) {
+            return "-";
+        }
+        return valor.length() > LARGURA_MAXIMA_COLUNA
+                ? valor.substring(0, LARGURA_MAXIMA_COLUNA - 3) + "..."
+                : valor;
     }
 
     public void banner() {

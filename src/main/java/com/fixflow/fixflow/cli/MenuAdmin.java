@@ -33,7 +33,7 @@ public class MenuAdmin extends MenuLogado {
         String nome = console.lerTextoOpcional("Nome: ");
         AcessoRequest acesso = new AcessoRequest(
                 console.lerTextoOpcional("E-mail de acesso: "),
-                console.lerSenha("Senha (mín. 6 caracteres): "));
+                console.lerTexto("Senha (mín. 6 caracteres): "));
         usuarioService.cadastrarAdministrador(nome, acesso);
         console.sucesso("Administrador cadastrado.");
     }

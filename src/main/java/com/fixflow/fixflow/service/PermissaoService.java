@@ -14,7 +14,6 @@ public class PermissaoService {
 
     private final SessaoService sessao;
 
-    /** Exige usuário logado com um dos perfis informados e o devolve. */
     public UsuarioLogado exigirPerfil(Perfil... permitidos) {
         UsuarioLogado usuario = sessao.getUsuario();
         if (!Arrays.asList(permitidos).contains(usuario.perfil())) {

@@ -42,7 +42,7 @@ public class MenuTecnicos extends SubMenu {
 
     private void cadastrar() {
         console.titulo("CADASTRAR TÉCNICO");
-        TecnicoRequest form = new TecnicoRequest(
+        TecnicoRequest request = new TecnicoRequest(
                 console.lerTextoOpcional("Nome: "),
                 console.lerTextoOpcional("CPF (somente números): "),
                 console.lerTextoOpcional("Telefone com DDD: "),
@@ -50,8 +50,8 @@ public class MenuTecnicos extends SubMenu {
                 console.data("Data de contratação (dd/MM/aaaa): "));
         AcessoRequest acesso = new AcessoRequest(
                 console.lerTextoOpcional("E-mail de acesso: "),
-                console.lerSenha("Senha (mín. 6 caracteres): "));
-        TecnicoResponse criado = service.cadastrar(form, acesso);
+                console.lerTexto("Senha (mín. 6 caracteres): "));
+        TecnicoResponse criado = service.cadastrar(request, acesso);
         console.sucesso("Técnico cadastrado com o ID " + criado.id() + ".");
     }
 
@@ -59,13 +59,13 @@ public class MenuTecnicos extends SubMenu {
         int id = console.lerInteiro("ID do técnico: ");
         TecnicoResponse atual = service.buscar(id);
         console.info("Pressione Enter para manter o valor atual.");
-        TecnicoRequest form = new TecnicoRequest(
+        TecnicoRequest request = new TecnicoRequest(
                 console.textoOuAtual("Nome", atual.nome()),
                 console.textoOuAtual("CPF", atual.cpf()),
                 console.textoOuAtual("Telefone", atual.telefone()),
                 console.textoOuAtual("Especialidade", atual.especialidade()),
                 console.dataOuAtual("Data de contratação", atual.dataContratacao()));
-        service.atualizar(id, form);
+        service.atualizar(id, request);
         console.sucesso("Técnico atualizado.");
     }
 

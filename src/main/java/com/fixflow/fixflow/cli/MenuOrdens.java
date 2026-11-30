@@ -1,13 +1,16 @@
 package com.fixflow.fixflow.cli;
 
 import com.fixflow.fixflow.dto.*;
+import com.fixflow.fixflow.exception.RegraNegocioException;
 import com.fixflow.fixflow.model.Perfil;
 import com.fixflow.fixflow.model.StatusOrdem;
+import com.fixflow.fixflow.service.ClienteService;
 import com.fixflow.fixflow.service.EquipamentoService;
 import com.fixflow.fixflow.service.OrdemServicoService;
 import com.fixflow.fixflow.service.SessaoService;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Component
@@ -15,18 +18,20 @@ public class MenuOrdens extends SubMenu {
 
     private final OrdemServicoService service;
     private final EquipamentoService equipamentoService;
+    private final ClienteService clienteService;
     private final SessaoService sessao;
 
     public MenuOrdens(Console console, OrdemServicoService service,
-                      EquipamentoService equipamentoService, SessaoService sessao) {
+                      EquipamentoService equipamentoService, ClienteService clienteService, SessaoService sessao) {
         super(console);
         this.service = service;
         this.equipamentoService = equipamentoService;
+        this.clienteService = clienteService;
         this.sessao = sessao;
 
         adicionar(1, "Listar ordens", this::listar);
         adicionar(2, "Ver detalhes de uma ordem", this::detalhes);
-        adicionar(3, "Acompanhar histórico de uma ordem", this::linhaDoTempo);
+        adicionar(3, "Acompanhar histórico de uma ordem", this::historico);
         adicionar(4, "Abrir ordem de serviço", this::abrirOrdem, this::podeAbrir);
         adicionar(5, "Ver ordens abertas disponíveis", this::listarDisponiveis, this::isTecnico);
         adicionar(6, "Aceitar ordem", this::aceitar, this::isTecnico);
@@ -53,7 +58,8 @@ public class MenuOrdens extends SubMenu {
     }
 
     private void listar() {
-        imprimirOrdens(service.listar(), "Nenhuma ordem de serviço encontrada.");
+        String termo = console.lerTextoOpcional("Buscar por cliente ou equipamento (Enter lista todas): ");
+        imprimirOrdens(service.listar(termo), "Nenhuma ordem de serviço encontrada.");
     }
 
     private void listarDisponiveis() {
@@ -110,11 +116,11 @@ public class MenuOrdens extends SubMenu {
                         console.formatarMoeda(s.valor())}).toList());
     }
 
-    private void linhaDoTempo() {
+    private void historico() {
         int id = console.lerInteiro("ID da ordem: ");
         OrdemDetalheResponse d = service.detalhar(id);
 
-        console.titulo("LINHA DO TEMPO - ORDEM #" + d.resumo().id() + " (" + d.resumo().equipamento() + ")");
+        console.titulo("HISTÓRICO - ORDEM #" + d.resumo().id() + " (" + d.resumo().equipamento() + ")");
         for (HistoricoResponse h : d.historico()) {
             console.info(console.formatarDataHora(h.dataHora()) + "  -  " + h.status().getRotulo());
         }
@@ -123,20 +129,57 @@ public class MenuOrdens extends SubMenu {
     private void abrirOrdem() {
         console.titulo("ABRIR ORDEM DE SERVIÇO");
 
-        List<EquipamentoResponse> equipamentos = equipamentoService.listar();
-        if (equipamentos.isEmpty()) {
-            console.info("Nenhum equipamento cadastrado. Cadastre um equipamento antes de abrir uma ordem.");
-            return;
-        }
-        boolean admin = sessao.getPerfil() == Perfil.ADMIN;
-        equipamentos.forEach(e -> console.info(e.id() + " - " + e.tipo() + " " + e.marca() + " "
-                + e.modelo() + " (série " + e.numeroSerie() + ")" + (admin ? " | " + e.nomeCliente() : "")));
+        Integer idCliente = sessao.getPerfil() == Perfil.ADMIN ? escolherCliente() : null;
 
-        AberturaOrdemRequest request = new AberturaOrdemRequest(
-                console.lerInteiro("ID do equipamento: "),
-                console.lerTextoOpcional("Descreva o problema: "));
-        OrdemResumoResponse ordem = service.abrir(request);
-        console.sucesso("Ordem #" + ordem.id() + " aberta. Agora é só aguardar um técnico aceitar.");
+        List<EquipamentoResponse> existentes = equipamentoService.listar().stream()
+                .filter(e -> idCliente == null || e.idCliente().equals(idCliente))
+                .toList();
+
+        int escolha;
+        if (existentes.isEmpty()) {
+            console.info("Nenhum equipamento cadastrado. Vamos cadastrar o equipamento.");
+            escolha = 0;
+        } else {
+            List<String> opcoes = new ArrayList<>(existentes.stream()
+                    .map(e -> e.tipo() + "" + e.marca() + " " + e.modelo() + " (série " + e.numeroSerie() + ")")
+                    .toList());
+            opcoes.add("Cadastrar novo equipamento");
+
+            escolha = console.escolher("Equipamento da ordem:", opcoes);
+            if (escolha < 0) {
+                console.info("Operação cancelada.");
+                return;
+            }
+        }
+        boolean novoEquipamento = escolha == existentes.size();
+
+        EquipamentoRequest equipamento = novoEquipamento ? lerEquipamento() : null;
+        String descricao = console.lerTextoOpcional("Descreva o problema: ");
+
+        OrdemResumoResponse ordem = novoEquipamento
+                ? service.abrirComNovoEquipamento(equipamento, descricao, idCliente)
+                : service.abrir(new AberturaOrdemRequest(existentes.get(escolha).id(), descricao));
+
+        console.sucesso("Ordem #" + ordem.id() + " aberta para " + ordem.equipamento()
+                + ". Agora é só esperar um técnico aceitar.");
+    }
+
+    private Integer escolherCliente() {
+        List<ClienteResponse> clientes = clienteService.listar();
+        if (clientes.isEmpty()) {
+            throw new RegraNegocioException("Cadastre um cliente antes de abrir uma ordem.");
+        }
+        clientes.forEach(c -> console.info(c.id() + " - " + c.nome()));
+        return console.lerInteiro("ID do cliente: ");
+    }
+
+    private EquipamentoRequest lerEquipamento() {
+        return new EquipamentoRequest(
+                console.lerTextoOpcional("Tipo (ex.: notebook, impressora, desktop): "),
+                console.lerTextoOpcional("Marca: "),
+                console.lerTextoOpcional("Modelo: "),
+                console.lerTextoOpcional("Número de série: ")
+        );
     }
 
     private void aceitar() {

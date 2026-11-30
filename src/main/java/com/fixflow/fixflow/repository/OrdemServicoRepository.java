@@ -13,23 +13,50 @@ import java.util.List;
 
 public interface OrdemServicoRepository extends JpaRepository<OrdemServico, Integer> {
 
-    List<OrdemServico> findByClienteIdOrderByDataAberturaDesc(Integer idCliente);
-
-    List<OrdemServico> findByTecnicoIdOrderByDataAberturaDesc(Integer idTecnico);
-
     List<OrdemServico> findByStatusAndTecnicoIsNullOrderByDataAberturaAsc(StatusOrdem status);
 
-    List<OrdemServico> findAllByOrderByDataAberturaDesc();
-
     boolean existsByEquipamentoId(Integer idEquipamento);
-
-    boolean existsByClienteId(Integer idCliente);
 
     boolean existsByTecnicoId(Integer idTecnico);
 
     boolean existsByEquipamentoIdAndStatusIn(Integer idEquipamento, Collection<StatusOrdem> status);
 
     boolean existsByEquipamentoIdAndTecnicoId(Integer idEquipamento, Integer idTecnico);
+
+    @Query("""
+            select o from OrdemServico o
+              inner join o.cliente c
+              inner join o.equipamento e
+             where lower(c.nome) like lower(concat('%', :termo, '%'))
+                or lower(concat(e.tipo, ' ', e.marca, ' ', e.modelo, ' ', e.numeroSerie))
+                   like lower(concat('%', :termo, '%'))
+             order by o.dataAbertura desc, o.id desc
+            """)
+    List<OrdemServico> buscar(@Param("termo") String termo);
+
+    @Query("""
+            select o from OrdemServico o
+              inner join o.cliente c
+              inner join o.equipamento e
+             where c.id = :idCliente
+               and (lower(c.nome) like lower(concat('%', :termo, '%'))
+                or lower(concat(e.tipo, ' ', e.marca, ' ', e.modelo, ' ', e.numeroSerie))
+                   like lower(concat('%', :termo, '%')))
+             order by o.dataAbertura desc, o.id desc
+            """)
+    List<OrdemServico> buscarDoCliente(@Param("idCliente") Integer idCliente, @Param("termo") String termo);
+
+    @Query("""
+            select o from OrdemServico o
+              inner join o.cliente c
+              inner join o.equipamento e
+             where o.tecnico.id = :idTecnico
+               and (lower(c.nome) like lower(concat('%', :termo, '%'))
+                or lower(concat(e.tipo, ' ', e.marca, ' ', e.modelo, ' ', e.numeroSerie))
+                   like lower(concat('%', :termo, '%')))
+             order by o.dataAbertura desc, o.id desc
+            """)
+    List<OrdemServico> buscarDoTecnico(@Param("idTecnico") Integer idTecnico, @Param("termo") String termo);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""

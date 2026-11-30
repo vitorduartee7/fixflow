@@ -1,6 +1,7 @@
 package com.fixflow.fixflow.service;
 
 import com.fixflow.fixflow.dto.CadastroClienteRequest;
+import com.fixflow.fixflow.dto.NovaSenhaRequest;
 import com.fixflow.fixflow.dto.UsuarioLogado;
 import com.fixflow.fixflow.exception.RegraNegocioException;
 import com.fixflow.fixflow.model.Cliente;
@@ -53,6 +54,19 @@ public class AuthService {
                 .perfil(Perfil.CLIENTE)
                 .cliente(cliente)
                 .build());
+    }
+
+    @Transactional
+    public void alterarSenha(String senhaAtual, String novaSenha) {
+        UsuarioLogado logado = sessao.getUsuario();
+        Usuario usuario = usuarioRepository.findById(logado.idUsuario())
+                .orElseThrow(() -> new RegraNegocioException("Usuário não encontrado."));
+
+        if (senhaAtual == null || !encoder.matches(senhaAtual, usuario.getSenhaHash())) {
+            throw new RegraNegocioException("Senha atual incorreta.");
+        }
+        validator.validar(new NovaSenhaRequest(novaSenha));
+        usuario.setSenhaHash(encoder.encode(novaSenha));
     }
 
     @Transactional

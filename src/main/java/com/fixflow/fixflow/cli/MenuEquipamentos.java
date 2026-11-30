@@ -81,12 +81,12 @@ public class MenuEquipamentos extends SubMenu {
             idCliente = console.lerInteiro("ID do cliente dono do equipamento: ");
         }
 
-        EquipamentoRequest form = new EquipamentoRequest(
+        EquipamentoRequest request = new EquipamentoRequest(
                 console.lerTextoOpcional("Tipo (ex.: notebook, impressora, desktop): "),
                 console.lerTextoOpcional("Marca: "),
                 console.lerTextoOpcional("Modelo: "),
                 console.lerTextoOpcional("Número de série: "));
-        EquipamentoResponse criado = service.cadastrar(form, idCliente);
+        EquipamentoResponse criado = service.cadastrar(request, idCliente);
         console.sucesso("Equipamento cadastrado com o ID " + criado.id() + ".");
     }
 
@@ -94,12 +94,12 @@ public class MenuEquipamentos extends SubMenu {
         int id = console.lerInteiro("ID do equipamento: ");
         EquipamentoResponse atual = service.buscar(id);
         console.info("Pressione Enter para manter o valor atual.");
-        EquipamentoRequest form = new EquipamentoRequest(
+        EquipamentoRequest request = new EquipamentoRequest(
                 console.textoOuAtual("Tipo", atual.tipo()),
                 console.textoOuAtual("Marca", atual.marca()),
                 console.textoOuAtual("Modelo", atual.modelo()),
                 console.textoOuAtual("Número de série", atual.numeroSerie()));
-        service.atualizar(id, form);
+        service.atualizar(id, request);
         console.sucesso("Equipamento atualizado.");
     }
 

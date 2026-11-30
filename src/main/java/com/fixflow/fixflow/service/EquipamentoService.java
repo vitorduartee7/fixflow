@@ -17,17 +17,13 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Admin: todos os equipamentos. Cliente: somente os próprios.
- * O acesso do técnico (equipamentos das suas ordens) entra na Fase 5.
- */
 @Service
 @RequiredArgsConstructor
 public class EquipamentoService {
 
-    private final EquipamentoRepository equipamentos;
-    private final ClienteRepository clientes;
-    private final OrdemServicoRepository ordens;
+    private final EquipamentoRepository equipamentoRepository;
+    private final ClienteRepository clienteRepository;
+    private final OrdemServicoRepository ordemServicoRepository;
     private final PermissaoService permissao;
     private final ValidacaoService validacao;
 
@@ -35,9 +31,9 @@ public class EquipamentoService {
     public List<EquipamentoResponse> listar() {
         UsuarioLogado usuario = permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE, Perfil.TECNICO);
         List<Equipamento> lista = switch (usuario.perfil()) {
-            case ADMIN -> equipamentos.findAll(Sort.by("id"));
-            case CLIENTE -> equipamentos.findByClienteIdOrderByIdAsc(usuario.idCliente());
-            case TECNICO -> equipamentos.findAtendidosPorTecnico(usuario.idTecnico());
+            case ADMIN -> equipamentoRepository.findAll(Sort.by("id"));
+            case CLIENTE -> equipamentoRepository.findByClienteIdOrderByIdAsc(usuario.idCliente());
+            case TECNICO -> equipamentoRepository.findAtendidosPorTecnico(usuario.idTecnico());
         };
         return lista.stream().map(this::paraDTO).toList();
     }
@@ -50,38 +46,38 @@ public class EquipamentoService {
     @Transactional
     public EquipamentoResponse cadastrar(EquipamentoRequest entrada, Integer idClienteInformado) {
         UsuarioLogado usuario = permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE);
-        EquipamentoRequest form = entrada.normalizado();
-        validacao.validar(form);
+        EquipamentoRequest request = entrada.normalizado();
+        validacao.validar(request);
 
         Integer idDono = usuario.perfil() == Perfil.CLIENTE ? usuario.idCliente() : idClienteInformado;
         if (idDono == null) {
             throw new RegraNegocioException("Informe o cliente dono do equipamento.");
         }
-        Cliente dono = clientes.findById(idDono)
+        Cliente dono = clienteRepository.findById(idDono)
                 .orElseThrow(() -> new RegraNegocioException("Cliente não encontrado."));
 
-        if (equipamentos.existsByNumeroSerie(form.numeroSerie())) {
+        if (equipamentoRepository.existsByNumeroSerie(request.numeroSerie())) {
             throw new RegraNegocioException("Já existe um equipamento com este número de série.");
         }
 
         Equipamento equipamento = new Equipamento();
-        aplicar(equipamento, form);
+        aplicar(equipamento, request);
         equipamento.setCliente(dono);
-        equipamentos.save(equipamento);
+        equipamentoRepository.save(equipamento);
         return paraDTO(equipamento);
     }
 
     @Transactional
     public EquipamentoResponse atualizar(Integer id, EquipamentoRequest entrada) {
         Equipamento equipamento = carregar(id);
-        EquipamentoRequest form = entrada.normalizado();
-        validacao.validar(form);
+        EquipamentoRequest request = entrada.normalizado();
+        validacao.validar(request);
 
-        if (equipamentos.existsByNumeroSerieAndIdNot(form.numeroSerie(), id)) {
+        if (equipamentoRepository.existsByNumeroSerieAndIdNot(request.numeroSerie(), id)) {
             throw new RegraNegocioException("Já existe outro equipamento com este número de série.");
         }
 
-        aplicar(equipamento, form);
+        aplicar(equipamento, request);
         return paraDTO(equipamento);
     }
 
@@ -102,28 +98,28 @@ public class EquipamentoService {
     public void excluir(Integer id) {
         Equipamento equipamento = carregar(id);
 
-        if (ordens.existsByEquipamentoId(id)) {
+        if (ordemServicoRepository.existsByEquipamentoId(id)) {
             throw new RegraNegocioException(
                     "Não é possível excluir: o equipamento possui ordens de serviço vinculadas.");
         }
-        equipamentos.delete(equipamento);
+        equipamentoRepository.delete(equipamento);
     }
 
     private Equipamento carregar(Integer id) {
         UsuarioLogado usuario = permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE);
         Optional<Equipamento> encontrado = usuario.perfil() == Perfil.ADMIN
-                ? equipamentos.findById(id)
-                : equipamentos.findByIdAndClienteId(id, usuario.idCliente());
+                ? equipamentoRepository.findById(id)
+                : equipamentoRepository.findByIdAndClienteId(id, usuario.idCliente());
         return encontrado.orElseThrow(() -> new RegraNegocioException("Equipamento não encontrado."));
     }
 
     private Equipamento carregarParaLeitura(Integer id) {
         UsuarioLogado usuario = permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE, Perfil.TECNICO);
         Optional<Equipamento> encontrado = switch (usuario.perfil()) {
-            case ADMIN -> equipamentos.findById(id);
-            case CLIENTE -> equipamentos.findByIdAndClienteId(id, usuario.idCliente());
-            case TECNICO -> equipamentos.findById(id)
-                    .filter(e -> ordens.existsByEquipamentoIdAndTecnicoId(id, usuario.idTecnico()));
+            case ADMIN -> equipamentoRepository.findById(id);
+            case CLIENTE -> equipamentoRepository.findByIdAndClienteId(id, usuario.idCliente());
+            case TECNICO -> equipamentoRepository.findById(id)
+                    .filter(e -> ordemServicoRepository.existsByEquipamentoIdAndTecnicoId(id, usuario.idTecnico()));
         };
         return encontrado.orElseThrow(() -> new RegraNegocioException("Equipamento não encontrado."));
     }

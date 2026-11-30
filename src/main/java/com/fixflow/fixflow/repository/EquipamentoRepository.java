@@ -20,7 +20,6 @@ public interface EquipamentoRepository extends JpaRepository<Equipamento, Intege
 
     boolean existsByNumeroSerieAndIdNot(String numeroSerie, Integer id);
 
-    /** Equipamentos presentes em ordens que o técnico aceitou. */
     @Query("""
             select e from Equipamento e
              where exists (select 1 from OrdemServico o

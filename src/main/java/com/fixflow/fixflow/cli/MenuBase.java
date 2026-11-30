@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BooleanSupplier;
 
-@Slf4j
 public abstract class MenuBase {
 
     private record Item(String rotulo, Runnable acao, BooleanSupplier visivel) {
@@ -35,7 +34,6 @@ public abstract class MenuBase {
         itens.put(codigo, new Item(rotulo, acao, visivel));
     }
 
-    /** @return true para continuar, false para encerrar este menu. */
     public boolean exibir() {
         console.titulo(titulo());
         itens.forEach((codigo, item) -> {
@@ -63,7 +61,6 @@ public abstract class MenuBase {
         } catch (EntradaEncerradaException e) {
             throw e;
         } catch (RuntimeException e) {
-            log.error("Erro inesperado ao executar a opção {}", opcao, e);
             console.erro("Ocorreu um erro inesperado. Tente novamente.");
         }
         return true;

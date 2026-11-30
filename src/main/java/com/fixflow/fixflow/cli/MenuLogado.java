@@ -1,6 +1,7 @@
 package com.fixflow.fixflow.cli;
 
 import com.fixflow.fixflow.dto.UsuarioLogado;
+import com.fixflow.fixflow.exception.RegraNegocioException;
 import com.fixflow.fixflow.service.AuthService;
 import com.fixflow.fixflow.service.SessaoService;
 
@@ -13,6 +14,7 @@ public abstract class MenuLogado extends MenuBase {
         super(console);
         this.authService = authService;
         this.sessao = sessao;
+        adicionar(8, "Alterar minha senha", this::alterarSenha);
         adicionar(9, "Meus dados de acesso", this::mostrarDados);
     }
 
@@ -34,6 +36,18 @@ public abstract class MenuLogado extends MenuBase {
         authService.logout();
         console.info("Você saiu da conta.");
         return true;
+    }
+
+    private void alterarSenha() {
+        console.titulo("ALTERAR SENHA");
+        String atual = console.lerTexto("Senha atual: ");
+        String nova = console.lerTexto("Nova senha (mín. 6 caracteres): ");
+        String confirmacao = console.lerTexto("Confirme a nova senha: ");
+        if (!nova.equals(confirmacao)) {
+            throw new RegraNegocioException("A confirmação não confere com a nova senha.");
+        }
+        authService.alterarSenha(atual, nova);
+        console.sucesso("Senha alterada com sucesso.");
     }
 
     private void mostrarDados() {

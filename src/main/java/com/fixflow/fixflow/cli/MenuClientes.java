@@ -84,7 +84,7 @@ public class MenuClientes extends SubMenu {
         console.info("Criando acesso para " + atual.nome() + ".");
         AcessoRequest acesso = new AcessoRequest(
                 console.lerTextoOpcional("E-mail de acesso: "),
-                console.lerSenha("Senha (mín. 6 caracteres): "));
+                console.lerTexto("Senha (mín. 6 caracteres): "));
         service.criarAcesso(id, acesso);
         console.sucesso("Acesso criado. O cliente já pode entrar com este e-mail e senha.");
     }

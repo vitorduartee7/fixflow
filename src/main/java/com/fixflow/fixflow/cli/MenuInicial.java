@@ -35,7 +35,7 @@ public class MenuInicial extends MenuBase {
     private void entrar() {
         console.titulo("ENTRAR");
         String email = console.lerTexto("E-mail: ");
-        String senha = console.lerSenha("Senha: ");
+        String senha = console.lerTexto("Senha: ");
         authService.login(email, senha);
         console.sucesso("Login realizado com sucesso.");
     }
@@ -48,7 +48,7 @@ public class MenuInicial extends MenuBase {
                 console.lerTextoOpcional("Telefone com DDD: "),
                 console.lerTextoOpcional("E-mail: "),
                 console.lerTextoOpcional("Endereço: "),
-                console.lerSenha("Senha (mín. 6 caracteres): ")
+                console.lerTextoOpcional("Senha (mín. 6 caracteres): ")
         );
         authService.cadastrarCliente(dto);
         console.sucesso("Cadastro realizado. Agora é só entrar com seu e-mail e senha.");

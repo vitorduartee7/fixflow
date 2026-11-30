@@ -4,6 +4,7 @@ import com.fixflow.fixflow.dto.*;
 import com.fixflow.fixflow.exception.RegraNegocioException;
 import com.fixflow.fixflow.model.*;
 import com.fixflow.fixflow.repository.*;
+import com.fixflow.fixflow.util.Normalizador;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,11 +15,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Ciclo de vida da ordem de serviço. Regras de acesso (Quadro 2):
- * cliente abre e consulta as suas; técnico aceita, atualiza e registra serviços nas que aceitou;
- * admin consulta todas, abre em nome do cliente, atualiza status e registra serviços.
- */
 @Service
 @RequiredArgsConstructor
 public class OrdemServicoService {
@@ -31,16 +27,21 @@ public class OrdemServicoService {
     private final TecnicoRepository tecnicoRepository;
     private final ServicoRealizadoRepository servicoRealizadoRepository;
     private final HistoricoStatusRepository historicoStatusRepository;
+    private final EquipamentoService equipamentoService;
     private final PermissaoService permissao;
     private final ValidacaoService validacao;
 
     @Transactional(readOnly = true)
-    public List<OrdemResumoResponse> listar() {
+    public List<OrdemResumoResponse> listar(String termo) {
+        String busca = Normalizador.texto(termo);
+        if (busca == null) {
+            return listar();
+        }
         UsuarioLogado usuario = permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE, Perfil.TECNICO);
         List<OrdemServico> lista = switch (usuario.perfil()) {
-            case ADMIN -> ordemServicoRepository.findAllByOrderByDataAberturaDesc();
-            case CLIENTE -> ordemServicoRepository.findByClienteIdOrderByDataAberturaDesc(usuario.idCliente());
-            case TECNICO -> ordemServicoRepository.findByTecnicoIdOrderByDataAberturaDesc(usuario.idTecnico());
+            case ADMIN -> ordemServicoRepository.buscar(busca);
+            case CLIENTE -> ordemServicoRepository.buscarDoCliente(usuario.idCliente(), busca);
+            case TECNICO -> ordemServicoRepository.buscarDoTecnico(usuario.idTecnico(), busca);
         };
         return lista.stream().map(this::resumo).toList();
     }
@@ -97,6 +98,17 @@ public class OrdemServicoService {
 
         registrarHistorico(ordem, StatusOrdem.ABERTA);
         return resumo(ordem);
+    }
+
+    @Transactional
+    public OrdemResumoResponse abrirComNovoEquipamento(EquipamentoRequest equipamento,
+                                                       String descricaoProblema,
+                                                       Integer idCliente) {
+        permissao.exigirPerfil(Perfil.ADMIN, Perfil.CLIENTE);
+        String descricao = validarDescricao(descricaoProblema);
+
+        EquipamentoResponse response = equipamentoService.cadastrar(equipamento, idCliente);
+        return abrir(new AberturaOrdemRequest(response.id(), descricao));
     }
 
     @Transactional
@@ -212,6 +224,17 @@ public class OrdemServicoService {
             throw new RegraNegocioException("Você não é o técnico responsável por esta ordem.");
         }
         return ordem;
+    }
+
+    private String validarDescricao(String descricao) {
+        String texto = Normalizador.texto(descricao);
+        if (texto == null) {
+            throw new RegraNegocioException("Descrição do problema é obrigatória");
+        }
+        if (texto.length() > 1000) {
+            throw new RegraNegocioException("Descrição do problema deve ter no máximo 1000 caracteres");
+        }
+        return texto;
     }
 
     private void exigirEmAtendimento(OrdemServico ordem) {

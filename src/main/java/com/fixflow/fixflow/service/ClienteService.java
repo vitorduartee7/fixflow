@@ -20,70 +20,68 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ClienteService {
 
-    private final ClienteRepository clientes;
-    private final UsuarioRepository usuarios;
-    private final EquipamentoRepository equipamentos;
-    private final PermissaoService permissao;
+    private final ClienteRepository clienteRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final EquipamentoRepository equipamentoRepository;
+    private final PermissaoService permissaoService;
     private final ValidacaoService validacao;
     private final PasswordEncoder encoder;
 
     @Transactional(readOnly = true)
     public List<ClienteResponse> listar() {
-        permissao.exigirPerfil(Perfil.ADMIN);
-        return clientes.findAll(Sort.by("nome")).stream().map(this::paraDTO).toList();
+        permissaoService.exigirPerfil(Perfil.ADMIN);
+        return clienteRepository.findAll(Sort.by("nome")).stream().map(this::paraDTO).toList();
     }
 
     @Transactional(readOnly = true)
     public ClienteResponse buscar(Integer id) {
-        permissao.exigirPerfil(Perfil.ADMIN);
+        permissaoService.exigirPerfil(Perfil.ADMIN);
         return paraDTO(carregar(id));
     }
 
     @Transactional
     public ClienteResponse cadastrar(ClienteRequest entrada) {
-        permissao.exigirPerfil(Perfil.ADMIN);
-        ClienteRequest form = entrada.normalizado();
-        validacao.validar(form);
+        permissaoService.exigirPerfil(Perfil.ADMIN);
+        ClienteRequest request = entrada.normalizado();
+        validacao.validar(request);
 
-        if (clientes.existsByCpfCnpj(form.cpfCnpj())) {
+        if (clienteRepository.existsByCpfCnpj(request.cpfCnpj())) {
             throw new RegraNegocioException("Já existe um cliente com este CPF/CNPJ.");
         }
 
         Cliente cliente = new Cliente();
-        aplicar(cliente, form);
-        clientes.save(cliente);
+        aplicar(cliente, request);
+        clienteRepository.save(cliente);
         return paraDTO(cliente);
     }
 
     @Transactional
     public ClienteResponse atualizar(Integer id, ClienteRequest entrada) {
-        permissao.exigirPerfil(Perfil.ADMIN);
+        permissaoService.exigirPerfil(Perfil.ADMIN);
         Cliente cliente = carregar(id);
-        ClienteRequest form = entrada.normalizado();
-        validacao.validar(form);
+        ClienteRequest request = entrada.normalizado();
+        validacao.validar(request);
 
-        if (clientes.existsByCpfCnpjAndIdNot(form.cpfCnpj(), id)) {
+        if (clienteRepository.existsByCpfCnpjAndIdNot(request.cpfCnpj(), id)) {
             throw new RegraNegocioException("Já existe outro cliente com este CPF/CNPJ.");
         }
 
-        aplicar(cliente, form);
-        // Mantém o nome do usuário de acesso em sincronia (entidade gerenciada, sem save explícito).
-        usuarios.findByClienteId(id).ifPresent(u -> u.setNome(form.nome()));
+        aplicar(cliente, request);
+        usuarioRepository.findByClienteId(id).ifPresent(u -> u.setNome(request.nome()));
         return paraDTO(cliente);
     }
 
-    /** Cria o acesso ao sistema para um cliente já cadastrado (ex.: atendido no balcão). */
     @Transactional
     public void criarAcesso(Integer idCliente, AcessoRequest entrada) {
-        permissao.exigirPerfil(Perfil.ADMIN);
+        permissaoService.exigirPerfil(Perfil.ADMIN);
         Cliente cliente = carregar(idCliente);
 
-        if (usuarios.existsByClienteId(idCliente)) {
+        if (usuarioRepository.existsByClienteId(idCliente)) {
             throw new RegraNegocioException("Este cliente já possui acesso ao sistema.");
         }
         AcessoRequest acesso = entrada.normalizado();
         validacao.validar(acesso);
-        if (usuarios.existsByEmail(acesso.email())) {
+        if (usuarioRepository.existsByEmail(acesso.email())) {
             throw new RegraNegocioException("Já existe um usuário com este e-mail.");
         }
 
@@ -93,26 +91,26 @@ public class ClienteService {
         usuario.setSenhaHash(encoder.encode(acesso.senha()));
         usuario.setPerfil(Perfil.CLIENTE);
         usuario.setCliente(cliente);
-        usuarios.save(usuario);
+        usuarioRepository.save(usuario);
     }
 
     @Transactional
     public void excluir(Integer id) {
-        permissao.exigirPerfil(Perfil.ADMIN);
+        permissaoService.exigirPerfil(Perfil.ADMIN);
         Cliente cliente = carregar(id);
 
-       if (equipamentos.existsByClienteId(id)) {
+       if (equipamentoRepository.existsByClienteId(id)) {
             throw new RegraNegocioException(
                     "Não é possível excluir: o cliente possui equipamentos e/ou ordens de serviço vinculados.");
         }
 
-        usuarios.findByClienteId(id).ifPresent(usuarios::delete);
-        usuarios.flush();
-        clientes.delete(cliente);
+        usuarioRepository.findByClienteId(id).ifPresent(usuarioRepository::delete);
+        usuarioRepository.flush();
+        clienteRepository.delete(cliente);
     }
 
     private Cliente carregar(Integer id) {
-        return clientes.findById(id)
+        return clienteRepository.findById(id)
                 .orElseThrow(() -> new RegraNegocioException("Cliente não encontrado."));
     }
 
@@ -126,6 +124,6 @@ public class ClienteService {
 
     private ClienteResponse paraDTO(Cliente c) {
         return new ClienteResponse(c.getId(), c.getNome(), c.getCpfCnpj(), c.getTelefone(),
-                c.getEmail(), c.getEndereco(), usuarios.existsByClienteId(c.getId()));
+                c.getEmail(), c.getEndereco(), usuarioRepository.existsByClienteId(c.getId()));
     }
 }
