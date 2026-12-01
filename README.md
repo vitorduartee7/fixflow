@@ -85,7 +85,7 @@ src/main/java/com/fixflow/fixflow
 ├── repository   acesso a dados (Spring Data JPA)
 ├── model        entidades e enums
 ├── dto          formulários de entrada e visões de saída
-├── config       BCrypt e carga inicial (administrador e demonstração)
+├── config       BCrypt
 ├── util         normalização de entradas
 └── exception    exceções de negócio
 src/main/resources
