@@ -24,6 +24,26 @@ public interface OrdemServicoRepository extends JpaRepository<OrdemServico, Inte
     boolean existsByEquipamentoIdAndTecnicoId(Integer idEquipamento, Integer idTecnico);
 
     @Query("""
+        select o from OrdemServico o
+        order by o.dataAbertura desc, o.id desc
+        """)
+    List<OrdemServico> listarTodas();
+
+    @Query("""
+        select o from OrdemServico o
+        where o.cliente.id = :idCliente
+        order by o.dataAbertura desc, o.id desc
+        """)
+    List<OrdemServico> listarDoCliente(@Param("idCliente") Integer idCliente);
+
+    @Query("""
+        select o from OrdemServico o
+        where o.tecnico.id = :idTecnico
+        order by o.dataAbertura desc, o.id desc
+        """)
+    List<OrdemServico> listarDoTecnico(@Param("idTecnico") Integer idTecnico);
+
+    @Query("""
             select o from OrdemServico o
               inner join o.cliente c
               inner join o.equipamento e

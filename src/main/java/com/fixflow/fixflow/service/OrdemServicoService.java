@@ -32,6 +32,21 @@ public class OrdemServicoService {
     private final ValidacaoService validacao;
 
     @Transactional(readOnly = true)
+    public List<OrdemResumoResponse> listar() {
+        UsuarioLogado usuario = permissao.exigirPerfil(
+                Perfil.ADMIN, Perfil.CLIENTE, Perfil.TECNICO
+        );
+
+        List<OrdemServico> lista = switch (usuario.perfil()) {
+            case ADMIN -> ordemServicoRepository.listarTodas();
+            case CLIENTE -> ordemServicoRepository.listarDoCliente(usuario.idCliente());
+            case TECNICO -> ordemServicoRepository.listarDoTecnico(usuario.idTecnico());
+        };
+
+        return lista.stream().map(this::resumo).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<OrdemResumoResponse> listar(String termo) {
         String busca = Normalizador.texto(termo);
         if (busca == null) {
